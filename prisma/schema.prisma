@@ -1,0 +1,62 @@
+generator client { provider = "prisma-client-js" }
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum MarkupType { FIXED PERCENT }
+enum OrderStatus { PENDING_REVIEW FORWARDING FORWARDED ACTION_REQUIRED REJECTED DELIVERED RETURNED }
+model Category {
+  id          String      @id @default(cuid())
+  name        String      @unique
+  markupType  MarkupType?
+  markupValue Int?
+  products    Product[]
+}
+model Product {
+  id          String      @id @default(cuid())
+  sourceId    String      @unique
+  slug        String      @unique
+  title       String
+  seoTitle    String?
+  description String
+  images      String[]
+  sourcePrice Int
+  markupType  MarkupType?
+  markupValue Int?
+  active      Boolean     @default(false)
+  categoryId  String?
+  category    Category?   @relation(fields: [categoryId], references: [id])
+  variants    Variant[]
+  syncedAt    DateTime    @default(now())
+}
+model Variant {
+  id        String      @id @default(cuid())
+  productId String
+  product   Product     @relation(fields: [productId], references: [id])
+  name      String
+  inStock   Boolean     @default(true)
+  orders    Order[]
+  @@unique([productId, name])
+}
+model Order {
+  id             Int         @id @default(autoincrement())
+  status         OrderStatus @default(PENDING_REVIEW)
+  name           String
+  phone          String
+  address        String
+  note           String?
+  insideDhaka    Boolean
+  variantId      String
+  variant        Variant     @relation(fields: [variantId], references: [id])
+  quantity       Int
+  unitPrice      Int
+  unitSource     Int
+  deliveryCharge Int
+  deliveryCost   Int         @default(0)
+  flags          String[]
+  sourceRef      String?
+  lastError      String?
+  createdAt      DateTime    @default(now())
+  @@index([phone, createdAt])
+  @@index([status])
+}
